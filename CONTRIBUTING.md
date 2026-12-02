@@ -39,9 +39,9 @@ the KMS integration tests, then run `cargo test` from the repository root.
 Node.js must be on `PATH` for the Node binding tests.
 
 `packages/aead-frame/tests/conformance.rs` checks the shared
-`testdata/value-conformance.json` corpus against the Rust codec. Node, Go,
-and the WASM guest consume the same vectors, including host-specific
-projections.
+`testdata/value-conformance.json` corpus against the Rust codec. Node
+consumes the same vectors, and so does the Go SDK in cipherstash/stack,
+including host-specific projections.
 
 The storage tests in `packages/aead-frame/tests/storage.rs` check values,
 refusal classes, and typed reads against `testdata/storage-v1.json`. The
@@ -49,7 +49,7 @@ independent reader in `tests/support/reference.rs` checks the implementation
 against the specification. Existing corpus rows must not be edited or
 removed; new rows may be added. Run `mise run storage:corpus:check` to check
 that constraint, which CI also enforces. Other language implementations,
-including Go's `bindings/go/vcffi`, must match the corpus's values, refusal
+such as the Go SDK's codec in cipherstash/stack, must match the corpus's values, refusal
 classes, and supported typed reads.
 
 `tests/storage_coverage.rs` fails if a tag, a map key kind, a part of a
@@ -103,6 +103,6 @@ with the published crate.
 
 Each crate's manifest `rust-version` is the source of truth for its MSRV.
 Dependency updates must respect it. CI checks the locked dependency graph
-at those versions, native builds, encryption on `wasm32-unknown-unknown`
-in Node, and the separate guest on `wasm32-wasip1`. See
+at those versions, native builds, and encryption on
+`wasm32-unknown-unknown` in Node. See
 [RELEASING.md](RELEASING.md) for documentation and CI synchronization.
