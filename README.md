@@ -500,7 +500,7 @@ The release notes must state the increase.
 Patch releases keep the existing MSRV.
 
 All crates require `std`; there is no `no_std` configuration yet.
-Supported targets include native builds, `vitaminc-encrypt` on `wasm32-unknown-unknown`, and the separate encryption guest on `wasm32-wasip1`.
+Supported targets include native builds and `vitaminc-encrypt` on `wasm32-unknown-unknown`.
 JavaScript WASM hosts need Web Crypto and the generated bindings described in the [encryption setup guide](https://github.com/cipherstash/vitaminc/tree/main/packages/encrypt#webassembly-setup).
 The KMS adapter and Node addon bindings target native applications.
 

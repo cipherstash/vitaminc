@@ -57,14 +57,14 @@ jobs:
         # dependencies (jiff, uuid, serde, ...) are covered too.
         run: cargo deny --locked check
 
-      - name: cargo deny check (nested test workspaces)
-        # Two test harnesses keep their own lockfiles and build --locked: the
-        # Node addon and the Go bindings' wasm guest. Dependabot does not
-        # touch them, so a yanked or advisory-bearing version can sit there
-        # unnoticed (chacha20 0.10.1 did). Same config, each manifest in turn.
+      - name: cargo deny check (nested test workspace)
+        # The Node addon's test harness keeps its own lockfile and builds
+        # --locked. A yanked or advisory-bearing version can sit there
+        # unnoticed (chacha20 0.10.1 did), so it is checked with the same
+        # config. The loop takes any further nested manifest.
         run: |
           set -euo pipefail
-          for manifest in packages/aead-napi/tests/addon/Cargo.toml bindings/go/vcencrypt/guest/Cargo.toml; do
+          for manifest in packages/aead-napi/tests/addon/Cargo.toml; do
             echo "::group::$manifest"
             cargo deny --locked --config deny.toml --manifest-path "$manifest" check
             echo "::endgroup::"

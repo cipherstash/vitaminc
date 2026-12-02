@@ -307,6 +307,15 @@ jobs:
         # tests run against both backends in CI.
         run: cargo test -p vitaminc-encrypt --features _test-rust-crypto-backend
 
+      - name: test (Node value conformance)
+        # `cargo test -p vitaminc-aead-napi` above runs this suite too; this
+        # step runs it on its own so a conformance failure is named. It ran
+        # in go.yml until the Go bindings were removed.
+        run: |
+          cargo build --locked --manifest-path packages/aead-napi/tests/addon/Cargo.toml &&
+          cp packages/aead-napi/tests/addon/target/debug/libvitaminc_napi_test_addon.so packages/aead-napi/tests/addon/addon.node &&
+          node packages/aead-napi/tests/value-conformance.cjs packages/aead-napi/tests/addon/addon.node
+
       - name: test (Node conversion kind inventory)
         # `cargo test -p vitaminc-aead-napi` above runs this suite too, with
         # the others, against the test addon it builds; this step runs it on

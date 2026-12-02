@@ -25,16 +25,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Each workspace has its own store next to its manifest. The two
-          # test harnesses keep their own lockfiles, so they are vetted on
-          # their own; see supply-chain/README.md for why that is and what
+          # Each workspace has its own store next to its manifest. The Node
+          # addon's test harness keeps its own lockfile, so it is vetted on
+          # its own; see supply-chain/README.md for why that is and what
           # would remove the duplication.
           - name: workspace
             manifest: Cargo.toml
           - name: node-addon
             manifest: packages/aead-napi/tests/addon/Cargo.toml
-          - name: go-guest
-            manifest: bindings/go/vcencrypt/guest/Cargo.toml
 
     steps:
       - uses: actions/checkout@v7

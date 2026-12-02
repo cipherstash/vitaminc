@@ -29,7 +29,7 @@ skill's general guidance.
 
 ## Dependency updates
 
-Every third-party crate version in `Cargo.lock` must pass three gates in CI: `cargo deny` (advisories, yanked versions, sources, licences, build scripts; `deny.toml`), `cargo vet` (a recorded audit or exemption for every version; `supply-chain/`), and the tests. The Node addon and Go guest test harnesses have their own lockfiles and their own `supply-chain/` stores, checked the same way with `--manifest-path`. A dependabot PR that fails `🔏 cargo vet` needs the delta read and recorded; `supply-chain/README.md` has the steps and the review checklist.
+Every third-party crate version in `Cargo.lock` must pass three gates in CI: `cargo deny` (advisories, yanked versions, sources, licences, build scripts; `deny.toml`), `cargo vet` (a recorded audit or exemption for every version; `supply-chain/`), and the tests. The Node addon test harness has its own lockfile and its own `supply-chain/` store, checked the same way with `--manifest-path`. A dependabot PR that fails `🔏 cargo vet` needs the delta read and recorded; `supply-chain/README.md` has the steps and the review checklist.
 
 - First run `cargo vet` without `--locked` on the PR branch. If it passes and only `imports.lock` changed, commit that to the PR: a trusted registry already audited the version. Only an unaudited version needs the delta read.
 - Review the published crate (`cargo vet diff`), not the git tag; they can differ.

@@ -7,17 +7,16 @@ every PR (`vet.yml`). Nothing here is edited by hand except `audits.toml`'s
 criteria and the `dependency-criteria` tables in `config.toml`; the tool
 rewrites the rest.
 
-Two test harnesses keep their own lockfiles and so their own stores:
-`packages/aead-napi/tests/addon/supply-chain/` (Node addon) and
-`bindings/go/vcencrypt/guest/supply-chain/` (Go wasm guest). A store cannot
+One test harness keeps its own lockfile and so its own store:
+`packages/aead-napi/tests/addon/supply-chain/` (Node addon). A store cannot
 serve more than one workspace: cargo vet rejects policy entries for crates
 not in the graph, and `regenerate exemptions` prunes whatever the current
-graph does not need. Every command below takes `--manifest-path` for those
-two. They stay separate by choice (much of this code is moving to Stack, so
-folding them in is not worth doing). Two consequences: a delta that appears
-in more than one lockfile is certified in each store, with the nested stores
+graph does not need. Every command below takes `--manifest-path` for it.
+It stays separate by choice (much of this code is moving to Stack, so
+folding it in is not worth doing). Two consequences: a delta that appears
+in both lockfiles is certified in each store, with the nested store
 checking `safe-to-deploy` only since `crypto-reviewed` is recorded here; and
-the nested lockfiles lag the root, so a nested bump often reaches a version
+the nested lockfile lags the root, so a nested bump often reaches a version
 the root store already exempts. That is not a reason to exempt it in the
 harness store too: audit the delta, record it in every store whose lockfile
 has it (the root included), and run `cargo vet prune` in each, which drops
