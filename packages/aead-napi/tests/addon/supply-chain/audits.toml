@@ -85,6 +85,12 @@ criteria = "safe-to-deploy"
 delta = "3.4.0 -> 3.4.1"
 notes = "One doc-comment path fix in src/wasi_heap_sync.rs; no code change. build.rs unchanged."
 
+[[audits.pin-project-lite]]
+who = "Dan Draper <dan@cipherstash.com>"
+criteria = "safe-to-deploy"
+delta = "0.2.17 -> 0.2.19"
+notes = "Agent-assisted review approved by Dan Draper on PR #646. Read the complete published-crate delta from cargo vet diff: src/lib.rs, manifests, changelog, and regression fixtures. The changes match the changelog fixes for #96 and #100 and the additional parser checks: reject project_replace with PinnedDrop, reject a handwritten Drop when PinnedDrop is cfg-disabled, require the destructor receiver to match the projected type, restrict !Unpin syntax, and include unsized types in Drop conflict checking. The new unsafe marker trait is implemented for the generated pinned destructor and the unit fallback; the destructor still pins its receiver and calls the inaccessible drop body exactly once. The invariant pointer type check is in an uncalled closure. No cryptography, new runtime dependencies, build script, network, filesystem, environment, or process access. The dev-only rustversion dependency is replaced by build-context; neither enters our dependency graph."
+
 [[audits.portable-atomic]]
 who = "Dan Draper <dan@cipherstash.com>"
 criteria = "safe-to-deploy"
