@@ -5,7 +5,7 @@ on:
       - main
   # No branch filter: a stacked PR (a feature branch as base) must run this
   # gate too. With `branches: [main]` here, retargeting a PR onto its
-  # parent branch silently switched every Rust gate off; see go.yml.
+  # parent branch silently switched every Rust gate off.
   pull_request:
   workflow_dispatch:
 
@@ -309,8 +309,7 @@ jobs:
 
       - name: test (Node value conformance)
         # `cargo test -p vitaminc-aead-napi` above runs this suite too; this
-        # step runs it on its own so a conformance failure is named. It ran
-        # in go.yml until the Go bindings were removed.
+        # step runs it on its own so a conformance failure is named.
         run: |
           cargo build --locked --manifest-path packages/aead-napi/tests/addon/Cargo.toml &&
           cp packages/aead-napi/tests/addon/target/debug/libvitaminc_napi_test_addon.so packages/aead-napi/tests/addon/addon.node &&

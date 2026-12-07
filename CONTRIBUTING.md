@@ -38,19 +38,17 @@ Install and start [LocalStack](https://github.com/localstack/localstack) for
 the KMS integration tests, then run `cargo test` from the repository root.
 Node.js must be on `PATH` for the Node binding tests.
 
-`packages/aead-frame/tests/conformance.rs` checks the shared
-`testdata/value-conformance.json` corpus against the Rust codec. Node
-consumes the same vectors, and so does the Go SDK in cipherstash/stack,
-including host-specific projections.
+`packages/aead-frame/tests/conformance.rs` checks the shared `testdata/value-conformance.json` corpus against the Rust codec.
+Node consumes the same vectors, including host-specific projections.
+The Go SDK's codecs are now maintained in `cipherstash/stack`.
 
-The storage tests in `packages/aead-frame/tests/storage.rs` check values,
-refusal classes, and typed reads against `testdata/storage-v1.json`. The
-independent reader in `tests/support/reference.rs` checks the implementation
-against the specification. Existing corpus rows must not be edited or
-removed; new rows may be added. Run `mise run storage:corpus:check` to check
-that constraint, which CI also enforces. Other language implementations,
-such as the Go SDK's codec in cipherstash/stack, must match the corpus's values, refusal
-classes, and supported typed reads.
+The storage tests in `packages/aead-frame/tests/storage.rs` check values, refusal classes, and typed reads against `testdata/storage-v1.json`.
+The independent reader in `tests/support/reference.rs` checks the implementation against the specification.
+Existing corpus rows must not be edited or removed; new rows may be added.
+Run `mise run storage:corpus:check` to check that constraint.
+CI also enforces it.
+
+Other language implementations, such as the Go SDK's codec in cipherstash/stack, must match the corpus's values, refusal classes, and supported typed reads.
 
 `tests/storage_coverage.rs` fails if a tag, a map key kind, a part of a
 numbered reading rule in STORAGE.md, or a clause of *Reading by type* or of
@@ -59,13 +57,10 @@ only if it reads once the clause's cause is removed. The test holds those
 rules, clauses, and the key grammar word for word, so changing their text in
 STORAGE.md fails it until the change is covered.
 
-`packages/aead-frame/src/storage/proofs.rs` holds Kani proofs about the
-storage reader's pieces, for every input within their bounds: the header,
-counts, scalars and keys, the depth bound of 128, and when two map keys are
-one key. A proof over whole bodies did not solve in a usable time, so whole
-bodies are left to the property tests and fuzzing. Run the proofs with
-`cargo kani -p vitaminc-aead-frame --features serde`; CI runs them in
-`.github/workflows/kani-storage.yml`.
+`packages/aead-frame/src/storage/proofs.rs` contains Kani proofs about the storage reader's pieces, for every input within their bounds.
+The proofs cover the header, counts, scalars, keys, the depth bound of 128, and when two map keys are one key.
+A proof over whole bodies did not solve in a usable time, so whole bodies are left to the property tests.
+Run the proofs with `cargo kani -p vitaminc-aead-frame --features serde`; CI runs them in `.github/workflows/kani-storage.yml`.
 
 `tests/storage_wipe.rs` and `tests/transport_wipe.rs` install an allocator
 that inspects every block as it is freed, and fail if one still holds a key
@@ -102,7 +97,6 @@ with the published crate.
 ## Compatibility checks
 
 Each crate's manifest `rust-version` is the source of truth for its MSRV.
-Dependency updates must respect it. CI checks the locked dependency graph
-at those versions, native builds, and encryption on
-`wasm32-unknown-unknown` in Node. See
-[RELEASING.md](RELEASING.md) for documentation and CI synchronization.
+Dependency updates must respect it.
+CI checks the locked dependency graph at those versions, native builds, and encryption on `wasm32-unknown-unknown` in Node.
+See [RELEASING.md](RELEASING.md) for documentation and CI synchronization.

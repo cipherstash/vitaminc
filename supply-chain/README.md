@@ -20,8 +20,8 @@ the nested lockfile lags the root, so a nested bump often reaches a version
 the root store already exempts. That is not a reason to exempt it in the
 harness store too: audit the delta, record it in every store whose lockfile
 has it (the root included), and run `cargo vet prune` in each, which drops
-the root's exemption once the audit chain reaches the version. Lagging
-harnesses are how the root's exemptions get burnt down.
+the root's exemption once the audit chain reaches the version.
+Auditing updates to the lagging harness reduces the root's exemptions.
 
 - `audits.toml`: audits we have recorded, and the `crypto-reviewed` criterion.
 - `config.toml`: which registries we import, what each first-party crate

@@ -1,27 +1,28 @@
 # Value conformance corpus
 
-`value-conformance.json` holds the shared vectors that Rust, Node, the Go
-codec and the Go WASM encryption guest all check. Payload bytes are frozen by
-`vitaminc-aead`'s scalar tag table and leaf codec (ADR 0001 section 3):
-fixed-width integers and float bits are little-endian, dates count days from
-CE, timestamps carry seconds plus nanoseconds, decimals retain their flags and
-96-bit coefficient, and a logical type with no tag of its own travels in the
-`0xF3` envelope (id, one-byte parameter, physical scalar).
+`value-conformance.json` contains the shared vectors that Rust and Node check in this repository.
+The Go codec and WASM encryption guest have been removed.
+The Go SDK's codecs are now maintained in `cipherstash/stack`.
+
+`vitaminc-aead`'s scalar tag table and leaf codec define the payload bytes (ADR 0001 section 3).
+Fixed-width integers and float bits are little-endian.
+Dates count days from CE, and timestamps contain seconds plus nanoseconds.
+Decimals retain their flags and 96-bit coefficient.
+A logical type with no tag of its own uses the `0xF3` envelope (id, one-byte parameter, physical scalar).
 
 ## Sections
 
-| Section                | Rust | Node | Go  | What it pins                                                        |
-| ---------------------- | ---- | ---- | --- | ------------------------------------------------------------------- |
-| `vectors`              | yes  | yes  | yes | A valid value: decodes to the host value, encodes back to the bytes |
-| `normalized`           | yes  | yes  | yes | A valid value that reads back as a different canonical value        |
-| `malformed`            | yes  | yes  | yes | Bytes every decoder must refuse                                     |
-| `ciphertext_malformed` | yes  | no   | yes | Ciphertext transport bytes the codec must refuse                    |
-| `leaf_type_aad`        | yes  | no   | no  | The `LeafTypeAad` context bytes for a (base, kind, logical) triple  |
+| Section                | Rust | Node | What it pins                                                     |
+| ---------------------- | ---- | ---- | ---------------------------------------------------------------- |
+| `vectors`              | yes  | yes  | A valid value: decodes to the host value, encodes back to the bytes |
+| `normalized`           | yes  | yes  | A valid value that reads back as a different canonical value       |
+| `malformed`            | yes  | yes  | Bytes every decoder must refuse                                  |
+| `ciphertext_malformed` | yes  | no   | Ciphertext transport bytes the codec must refuse                  |
+| `leaf_type_aad`        | yes  | no   | The `LeafTypeAad` context bytes for a (base, kind, logical) triple  |
 
-Node has no ciphertext transport codec, and neither binding exposes
-`LeafTypeAad`, so those two sections are asserted where the code is. A new
-section is consumed by every language that has the code it describes; the
-table above is the record of who asserts what, so keep it current.
+Node has no ciphertext transport codec or `LeafTypeAad` API, so Rust alone checks those two sections here.
+Every language that has the code a new section describes must consume that section.
+Keep the table current: it records which consumers in this repository check each section.
 
 ## Fields
 
@@ -53,35 +54,31 @@ Rust re-encodes every valid vector byte for byte. A host language whose
 value model cannot hold a vector as it is says so in an explicit field rather
 than skipping the row:
 
-- `js_reencode`: Node has two projections. A Float32 becomes a Number and
-  re-encodes as Float64. A timestamp that is a whole number of milliseconds
-  is read as a `Date` and re-encodes as the `Timestamp(Millis)` envelope; a
-  finer one is read as a `VcTimestamp` and re-encodes in the nanosecond
-  shorthand. As for Go, this is safe because `LeafTypeAad` binds the kind and
-  the logical id but not the unit, and the equality terms put every unit in
-  one timestamp domain.
-- `go_reencode`: Go has two projections. `undefined` becomes nil and
-  re-encodes as null. A timestamp in the envelope (seconds, milliseconds or
-  microseconds) is read as a `time.Time` and re-encodes in the nanosecond
-  shorthand, which is safe because `LeafTypeAad` binds the kind and the
-  logical id but not the unit, and the equality terms put every unit in one
-  timestamp domain.
-- `js: "refused"`: Node has no value for this row and refuses it. Today that
-  is the `unknown-logical` envelope, a Node limitation tracked in #446, not a
-  rule of the format; Rust and Go read and re-encode it unchanged.
+- `js_reencode`: Node has two projections.
+  A Float32 becomes a Number and re-encodes as Float64.
+  A timestamp that is a whole number of milliseconds is read as a `Date` and re-encodes as the `Timestamp(Millis)` envelope.
+  A finer timestamp is read as a `VcTimestamp` and re-encodes in the nanosecond shorthand.
+  Changing the timestamp unit is safe because `LeafTypeAad` binds the kind and logical id but not the unit.
+  Equality terms put every unit in one timestamp domain.
+- `go_reencode`: retained metadata for the removed Go consumer, with no test consumer in this repository.
+  The field records two projections: `undefined` to null, and timestamp envelopes to the nanosecond shorthand.
+  The Go decoder read `undefined` as nil and timestamps in seconds, milliseconds, or microseconds as `time.Time`.
+  Changing the timestamp unit is safe for the same reason as Node's timestamp projection.
+- `js: "refused"`: Node has no value for this row and refuses it.
+  The `unknown-logical` envelope is a Node limitation tracked in #446, not a rule of the format.
+  Rust reads and re-encodes it unchanged.
 
 New vectors state any additional projection the same way.
 
 ## How each language checks a vector
 
-Rust, Go and Node each build the expected host value from `kind` and `value`
-without their transport decoder, then check both directions: decoding the
-bytes gives that value, and encoding that value gives the bytes. A bug that
-decodes and encodes symmetrically wrong therefore still fails. Adding a kind
-means teaching each language's `expected` helper to build it. The Go fuzz
-targets seed themselves from `vectors`, `malformed`, `normalized` and
-`ciphertext_malformed`, so every row is also a starting point for the
-differential run against the guest.
+Rust and Node each build the expected host value from `kind` and `value` without their transport decoder.
+Both check that decoding the bytes gives that value, and encoding that value gives the bytes.
+A bug that decodes and encodes symmetrically wrong therefore still fails.
+Adding a kind means teaching each language's `expected` helper to build it.
+
+The Go differential fuzz targets were removed with the bindings; no fuzz targets remain in this repository.
+The port to the stack Go guest is tracked in [cipherstash/stack#2004](https://github.com/cipherstash/stack/issues/2004).
 
 These are the scalar/value-level vectors needed by #375 and #414. The wider
 #332 cross-language ciphertext, guest-object and SDK corpus remains separate
