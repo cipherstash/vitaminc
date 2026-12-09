@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Copy the workspace crates' versions from the root Cargo.lock into the nested ones.
 
-Two test workspaces keep their own lockfiles, which pin the workspace crates
-by version: the Node addon (packages/aead-napi/tests/addon) and the Go
-bindings' wasm guest (bindings/go/vcencrypt/guest). release-plz bumps the root
-lockfile but not these, and the addon builds with --locked, so every release
-PR would fail CI until they are re-synced.
+A test workspace keeps its own lockfile, which pins the workspace crates by
+version: the Node addon (packages/aead-napi/tests/addon). release-plz bumps
+the root lockfile but not this one, and the addon builds with --locked, so
+every release PR would fail CI until it is re-synced. NESTED lists every
+such lockfile; test_sync_nested_lockfiles.py checks that the list matches
+the lockfiles in the tree.
 
 This does the re-sync as a text edit, without running cargo. The release
 workflow runs it, holding a token that can push and publish, over a branch
@@ -26,7 +27,6 @@ from pathlib import Path
 
 NESTED = (
     "packages/aead-napi/tests/addon/Cargo.lock",
-    "bindings/go/vcencrypt/guest/Cargo.lock",
 )
 
 FIELD = re.compile(r'^(name|version|source) = "([^"]*)"$', re.MULTILINE)

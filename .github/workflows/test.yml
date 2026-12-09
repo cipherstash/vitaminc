@@ -5,7 +5,7 @@ on:
       - main
   # No branch filter: a stacked PR (a feature branch as base) must run this
   # gate too. With `branches: [main]` here, retargeting a PR onto its
-  # parent branch silently switched every Rust gate off; see go.yml.
+  # parent branch silently switched every Rust gate off.
   pull_request:
   workflow_dispatch:
 
@@ -306,6 +306,14 @@ jobs:
         # Forces the RustCrypto path that wasm32 uses, so the same property
         # tests run against both backends in CI.
         run: cargo test -p vitaminc-encrypt --features _test-rust-crypto-backend
+
+      - name: test (Node value conformance)
+        # `cargo test -p vitaminc-aead-napi` above runs this suite too; this
+        # step runs it on its own so a conformance failure is named.
+        run: |
+          cargo build --locked --manifest-path packages/aead-napi/tests/addon/Cargo.toml &&
+          cp packages/aead-napi/tests/addon/target/debug/libvitaminc_napi_test_addon.so packages/aead-napi/tests/addon/addon.node &&
+          node packages/aead-napi/tests/value-conformance.cjs packages/aead-napi/tests/addon/addon.node
 
       - name: test (Node conversion kind inventory)
         # `cargo test -p vitaminc-aead-napi` above runs this suite too, with

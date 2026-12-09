@@ -126,10 +126,8 @@ important installation path. Keep each scenario's dependency list consistent
 with its installation instructions. No temporary package is published or added
 to the workspace.
 
-Native consumers run at the pinned CI compiler and at the workspace MSRV from
-the existing generated matrix. WASM consumers are compile-checked; the existing
-Node/wasm-pack tests cover execution. The separate WASI guest retains its own
-strict rustdoc gate in `go.yml`.
+Native consumers run at the pinned CI compiler and at the workspace MSRV from the existing generated matrix.
+WASM consumers are compile-checked; the existing Node/wasm-pack tests cover execution.
 
 ## Missing API documentation
 

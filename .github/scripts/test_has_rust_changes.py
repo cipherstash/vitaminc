@@ -38,7 +38,7 @@ class HasRustChangesTest(unittest.TestCase):
             self.assertFalse(has_rust_changes(rust_paths, paths))
 
     def test_unrelated_files_have_no_rust_changes(self):
-        paths = [".github/workflows/go.yml", "bindings/go/vcencrypt/go.mod", "LICENSE"]
+        paths = [".github/workflows/kani.yml", "tools/generate_casefold.py", "LICENSE"]
         for rust_paths in (CRAP, MUTANTS):
             self.assertFalse(has_rust_changes(rust_paths, paths))
 
@@ -63,7 +63,7 @@ class HasRustChangesTest(unittest.TestCase):
         self.assertFalse(has_rust_changes(CRAP, ["packagesextra/lib.rs"]))
 
     def test_manifests_match_only_at_the_root(self):
-        self.assertFalse(has_rust_changes(CRAP, ["bindings/go/Cargo.toml"]))
+        self.assertFalse(has_rust_changes(CRAP, ["tools/nested/Cargo.toml"]))
         self.assertTrue(has_rust_changes(CRAP, ["packages/aead/Cargo.toml"]))
 
     def test_empty_diff_counts_as_rust_changes(self):
