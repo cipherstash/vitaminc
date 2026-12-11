@@ -118,6 +118,15 @@ macro_rules! never_empty {
                 NonEmpty(value)
             }
         }
+
+        /// An integer is never empty, so it converts with no check.
+        impl IntoNonEmpty for $ty {
+            type Value = $ty;
+
+            fn into_non_empty(self) -> NonEmpty<$ty> {
+                NonEmpty::from(self)
+            }
+        }
     )+};
 }
 
@@ -190,6 +199,9 @@ pub struct EmptyError;
 ///   `NonEmpty::from(7u64)`, `7u64.into()`.
 /// - **A proven value** is extended with [`NonEmpty::with`], which pairs it
 ///   with a tail and checks nothing, because the head already carries bytes.
+/// - **An integer or a proven value**, in one bound: a function that accepts
+///   either takes `V: IntoNonEmpty` and calls
+///   [`into_non_empty`](IntoNonEmpty::into_non_empty).
 ///
 /// There is no implicit conversion from a string or byte slice: `""` and
 /// `"users/email"` are the same type, so an API accepting a bare `&str`
@@ -329,6 +341,91 @@ impl<T> NonEmpty<T> {
     #[must_use = "`with` returns the extended context and leaves the receiver unchanged"]
     pub fn with<U>(self, tail: U) -> NonEmpty<(T, U)> {
         NonEmpty((self.0, tail))
+    }
+}
+
+/// A value that is never empty.
+/// The value converts to a [`NonEmpty`] with no check.
+///
+/// Use `IntoNonEmpty` as a bound when a function accepts either an integer or
+/// a value that is already a [`NonEmpty`].
+/// The bound `V: Into<NonEmpty<T>>` needs a second type parameter, `T`.
+/// An `impl` block cannot declare `T` when `T` appears only in that bound.
+/// `IntoNonEmpty` names the inner type as [`Value`](IntoNonEmpty::Value).
+/// One type parameter is then enough.
+///
+/// These types implement it:
+///
+/// - [`NonEmpty<T>`](NonEmpty). A proof converts to itself.
+/// - Every integer type from `u8` to `u128` and from `i8` to `i128`.
+///   An integer converts to a `NonEmpty` of the same type.
+///
+/// A string or a byte slice does not implement it, because it can be empty.
+/// Prove such a value first: use [`nonempty!`](crate::nonempty) for a literal,
+/// or [`NonEmpty::new`] for a value known only at run time.
+///
+/// You can implement `IntoNonEmpty` for your own type when every value of the
+/// type converts with no check that can fail.
+/// For example, a type that contains a `NonEmpty` can return it.
+/// An implementation can only get a `NonEmpty` in the ways that [`NonEmpty`]
+/// lists.
+/// So an implementation cannot skip the check that a string or a byte slice
+/// needs.
+///
+/// # Examples
+///
+/// ```rust
+/// use vitaminc_protected::{nonempty, IntoNonEmpty, NonEmpty};
+///
+/// fn bind<V>(value: V) -> NonEmpty<V::Value>
+/// where
+///     V: IntoNonEmpty,
+/// {
+///     value.into_non_empty()
+/// }
+///
+/// // An integer is never empty, zero included.
+/// assert_eq!(bind(0u64).get(), &0u64);
+/// assert_eq!(bind(-7i32).get(), &-7i32);
+///
+/// // A proven value converts to itself.
+/// assert_eq!(bind(nonempty!("acme")).get(), &"acme");
+/// ```
+///
+/// A plain `&str` does not convert, because it can be empty:
+///
+/// ```rust,compile_fail
+/// use vitaminc_protected::{IntoNonEmpty, NonEmpty};
+///
+/// fn bind<V>(value: V) -> NonEmpty<V::Value>
+/// where
+///     V: IntoNonEmpty,
+/// {
+///     value.into_non_empty()
+/// }
+///
+/// let context = bind("acme");
+/// ```
+#[diagnostic::on_unimplemented(
+    message = "`{Self}` can be empty",
+    label = "this value can be empty, so it does not convert to a `NonEmpty` with no check",
+    note = "an integer is never empty, so it converts with no check",
+    note = "prove that another value is not empty first: `nonempty!(\"acme\")` for a literal, or `NonEmpty::new(value)` for a value known only at run time"
+)]
+pub trait IntoNonEmpty {
+    /// The type of the value inside the [`NonEmpty`].
+    type Value;
+
+    /// This value, as a [`NonEmpty`].
+    fn into_non_empty(self) -> NonEmpty<Self::Value>;
+}
+
+/// A proof converts to itself.
+impl<T> IntoNonEmpty for NonEmpty<T> {
+    type Value = T;
+
+    fn into_non_empty(self) -> NonEmpty<T> {
+        self
     }
 }
 
@@ -516,6 +613,73 @@ mod tests {
         assert_eq!(NonEmpty::from(-1i64).into_inner(), -1i64);
         let id: NonEmpty<u128> = 7u128.into();
         assert_eq!(id.get(), &7u128);
+    }
+
+    /// Takes anything that converts with no check, as a consumer of the
+    /// trait would.
+    fn into_proof<V>(value: V) -> NonEmpty<V::Value>
+    where
+        V: IntoNonEmpty,
+    {
+        value.into_non_empty()
+    }
+
+    #[test]
+    fn a_proof_converts_to_itself() {
+        assert_eq!(
+            into_proof(nonempty!("users/email")),
+            nonempty!("users/email")
+        );
+        let pair = nonempty!("users/email").with(42u64);
+        assert_eq!(into_proof(pair), pair);
+        // The inner type needs no `MaybeEmpty` impl.
+        struct Opaque(u8);
+        let proof = into_proof(nonempty!("users/email").with(Opaque(3)));
+        assert_eq!(proof.get().1 .0, 3);
+    }
+
+    #[test]
+    fn every_integer_converts_with_zero_included() {
+        assert_eq!(into_proof(0u8).into_inner(), 0u8);
+        assert_eq!(into_proof(0u16).into_inner(), 0u16);
+        assert_eq!(into_proof(0u32).into_inner(), 0u32);
+        assert_eq!(into_proof(0u64).into_inner(), 0u64);
+        assert_eq!(into_proof(0u128).into_inner(), 0u128);
+        assert_eq!(into_proof(0i8).into_inner(), 0i8);
+        assert_eq!(into_proof(0i16).into_inner(), 0i16);
+        assert_eq!(into_proof(0i32).into_inner(), 0i32);
+        assert_eq!(into_proof(0i64).into_inner(), 0i64);
+        assert_eq!(into_proof(0i128).into_inner(), 0i128);
+    }
+
+    #[test]
+    fn an_integer_keeps_its_sign_and_width() {
+        // The annotated types fail to compile if the conversion changes the
+        // width or the sign.
+        let negative: NonEmpty<i8> = into_proof(-1i8);
+        assert_eq!(negative.into_inner(), -1i8);
+        let smallest: NonEmpty<i128> = into_proof(i128::MIN);
+        assert_eq!(smallest.into_inner(), i128::MIN);
+        let largest: NonEmpty<u128> = into_proof(u128::MAX);
+        assert_eq!(largest.into_inner(), u128::MAX);
+        let largest: NonEmpty<u8> = into_proof(u8::MAX);
+        assert_eq!(largest.into_inner(), u8::MAX);
+    }
+
+    #[test]
+    fn an_integer_converts_as_from_does() {
+        assert_eq!(into_proof(7u64), NonEmpty::from(7u64));
+        assert_eq!(into_proof(-7i32), NonEmpty::from(-7i32));
+    }
+
+    #[quickcheck]
+    fn into_non_empty_keeps_any_i64(value: i64) -> bool {
+        value.into_non_empty().into_inner() == value
+    }
+
+    #[quickcheck]
+    fn into_non_empty_keeps_any_u128(value: u128) -> bool {
+        value.into_non_empty().into_inner() == value
     }
 
     #[test]

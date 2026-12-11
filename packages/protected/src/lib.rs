@@ -64,7 +64,7 @@ pub use locked::{LockError, LockPolicy, LockPolicyError, Locked};
 /// `IsEmpty` keep compiling; switch to `MaybeEmpty` at your convenience.
 #[deprecated(note = "renamed to `MaybeEmpty`; the trait is unchanged")]
 pub use non_empty::MaybeEmpty as IsEmpty;
-pub use non_empty::{EmptyError, MaybeEmpty, NonEmpty};
+pub use non_empty::{EmptyError, IntoNonEmpty, MaybeEmpty, NonEmpty};
 pub use protected::{flatten_array, Protected};
 pub use usage::{Acceptable, DefaultScope, Scope, Usage};
 
