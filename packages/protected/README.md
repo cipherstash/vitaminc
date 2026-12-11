@@ -174,6 +174,8 @@ An AEAD associated-data value or PRF context can legitimately be empty, but a ca
 `NonEmpty<T>` carries that invariant in the type, checked once at construction: `nonempty!("users/email")` is checked at compile time (an empty literal does not compile), and `NonEmpty::new(value)` checks a dynamic value structurally — `""`, `None`, `Some("")` and `("", "")` are all rejected, without parsing any encoding.
 An API that requires the invariant takes `NonEmpty<T>` directly; a bare `&str` argument cannot be value-checked at compile time, so there is deliberately no implicit conversion from a string or byte slice.
 Integers are never empty and convert with `From`, and a proven value extends with `.with(tail)` without a second check.
+A function that accepts either an integer or a `NonEmpty` value can take the bound `V: IntoNonEmpty`.
+The method `into_non_empty()` converts either one with no check.
 
 ```rust
 use vitaminc_protected::{nonempty, EmptyError, NonEmpty};
